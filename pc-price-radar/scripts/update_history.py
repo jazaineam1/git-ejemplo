@@ -50,7 +50,11 @@ def key_for(offer):
     if not address:
         return ""
     # Merchant ID+URL; variants differing by query or path do not merge.
-    return sha256((str(offer.get("seller", "")) + "|" + address).encode("utf-8")).hexdigest()[:22]
+    identity = [str(offer.get("seller", "")), address]
+    # A merchant can reuse the same URL for a tower and a card, or for variants.
+    if offer.get("radar_target") in {"tower", "card"}:
+        identity.extend(str(offer.get(k)) for k in ("radar_target", "gpu_model", "vram", "ram", "ssd"))
+    return sha256("|".join(identity).encode("utf-8")).hexdigest()[:22]
 
 
 def observed_price(offer):

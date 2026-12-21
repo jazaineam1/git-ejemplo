@@ -6,6 +6,10 @@ on:
       - "pc-price-radar/**"
       - ".github/workflows/pc-price-radar-pages.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["PC Price Radar - verificar fuentes, actualizar precios e historial"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   pages: write
@@ -15,6 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,7 +39,8 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Pages no habilitado/accesible (HTTP $status). Actívalo en Settings > Pages > Source: GitHub Actions. Despliegue omitido sin fallo."
+            echo "::notice::Pages no habilitado/accesible (HTTP $status). Actívalo en Settings > Pages > Source: GitHub Actions. No se publicó el sitio."
+            exit 1
           fi
       - name: Descargar código
         if: steps.preflight.outputs.enabled == 'true'

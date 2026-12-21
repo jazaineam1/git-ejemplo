@@ -21,6 +21,12 @@ class HistoryTests(unittest.TestCase):
         b = {"url": "https://shop.test/pc?sku=32", "seller": "test"}
         self.assertNotEqual(key_for(a), key_for(b))
 
+    def test_radar_variants_at_same_url_stay_separate(self):
+        a = {"url": "https://shop.test/change-variant", "seller": "test", "gpu_model": "5060ti", "vram": 16}
+        card = {**a, "radar_target": "card"}
+        tower = {**a, "radar_target": "tower", "ram": 32, "ssd": 1024}
+        self.assertEqual(len({key_for(a), key_for(card), key_for(tower), key_for({**tower, "ssd": 2048})}), 4)
+
     def test_unverified_coupon_not_subtracted(self):
         o = {"currency": "COP", "price": 5000000, "discount": 20, "coupon": 400000}
         self.assertEqual(observed_price(o), 4000000)

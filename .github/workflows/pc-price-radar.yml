@@ -7,7 +7,7 @@ on:
         required: false
         type: string
   schedule:
-    - cron: '0 5,17 * * *'
+    - cron: '7 5,17 * * *'
 permissions:
   contents: write
 concurrency:
@@ -15,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
+    # Nunca escribir desde una rama de prueba, aunque se ejecute manualmente.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -25,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Primera validación de datos, funciones y ofertas
+      - name: Validación previa sin red
         working-directory: pc-price-radar
         run: |
           set -e
@@ -35,12 +37,6 @@ jobs:
           python -m json.tool offers.json > /dev/null
           python -m json.tool price-history.json > /dev/null
           python -m json.tool deals.json > /dev/null
-      - name: Segunda validación previa (sin llamadas de red)
-        working-directory: pc-price-radar
-        run: |
-          set -e
-          python -m unittest discover -s tests -v
-          node tests/ui.test.cjs
           python -m py_compile scripts/collect_offers.py scripts/verify_sources.py scripts/update_history.py
       - name: Comprobar estado HTTPS de 342 dominios (NO valida ofertas)
         working-directory: pc-price-radar
@@ -53,10 +49,11 @@ jobs:
           PC_RADAR_MAX_QUERIES: '4'
         shell: bash
         run: |
-          if [ -z "$SERPAPI_KEY" ]; then
-            echo "::notice::Sin SERPAPI_KEY: se omiten precios externos, no se inventan resultados."
+          if python scripts/collect_offers.py; then
+            echo 'Consulta completa del proveedor; ofertas candidatas, no stock verificado.' >> "$GITHUB_STEP_SUMMARY"
           else
-            python scripts/collect_offers.py || echo "::warning::Proveedor sin datos. Se conserva el último archivo válido."
+            echo 'Consulta ausente, incompleta o sin candidatos: se conserva la última versión válida. No se actualiza el historial.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
       - name: Actualizar historial y oportunidades solo a partir de datos observados
         working-directory: pc-price-radar
@@ -78,5 +75,5 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "data(price-radar): refresh verified observations [skip ci]"
             git pull --rebase origin main
-            git push
+            git push origin main
           fi

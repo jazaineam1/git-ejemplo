@@ -32,6 +32,23 @@
 5. El job está configurado para 05:00 y 17:00 UTC, sujeto a habilitación y límites de GitHub Actions.
 6. Si falla el agregador, conserva el JSON anterior; la existencia de una oferta en Google Shopping tampoco garantiza stock, envío ni precio final.
 
+### Seguimiento en Colombia: RTX 5060 Ti de 16 GB
+
+Sin consultas personalizadas, el colector busca por separado **torres ensambladas**
+(32 GB de RAM y SSD de al menos 1 TB) y **tarjetas gráficas sueltas**. Para
+ambos grupos exige que el título indique RTX 5060 Ti y 16 GB de memoria gráfica.
+No admite 8 GB, memoria gráfica desconocida ni fichas de variantes mezcladas.
+Una ficha descartada puede ser válida si el vendedor no especificó la variante.
+
+En **Ofertas → Seguimiento RTX 5060 Ti de 16 GB**, elige torres o tarjetas.
+En este selector se aplican presupuesto y condición del panel; los demás filtros
+se usan en el comparador general. Escribe 4250000 como presupuesto si quieres
+descartar torres por encima del objetivo mostrado, pero un costo parcial por
+debajo del presupuesto no garantiza que el total esté dentro de él. Las
+consultas personalizadas mantienen la búsqueda genérica y no alimentan ese
+selector. Confirma con el vendedor el SKU, precio final, stock y garantía:
+la ficha del agregador sigue sin estar verificada.
+
 Para probar sin credenciales, desde la carpeta pc-price-radar:
 
     python -m unittest discover -s tests -v
