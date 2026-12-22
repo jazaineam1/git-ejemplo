@@ -12,6 +12,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -23,7 +24,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Comprobar Pages sin generar fallo si está deshabilitado
+      - name: Comprobar que la búsqueda programada guardó resultados
+        if: github.event_name == 'workflow_run'
+        id: collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs")
+          jq -er '[.jobs[] | select(.name == "update") | .steps[] | select(.name == "Guardar resultados validados" and .conclusion == "success")] | "deploy=\(length > 0)"' <<< "$response" >> "$GITHUB_OUTPUT"
+      - name: Comprobar configuración de Pages
+        if: github.event_name != 'workflow_run' || steps.collection.outputs.deploy == 'true'
         id: preflight
         env:
           GH_TOKEN: ${{ github.token }}

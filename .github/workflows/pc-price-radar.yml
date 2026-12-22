@@ -20,14 +20,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Comprobar si hay proveedor configurado
+        id: provider
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        shell: bash
+        run: |
+          if [[ "${SERPAPI_KEY:-}" =~ [^[:space:]] ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo '::notice::Sin proveedor configurado: no se consultaron ofertas ni se modificó el historial.'
+            echo 'Modo manual: no se consultaron precios ni dominios; se conservaron los datos anteriores.' >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              exit 1
+            fi
+          fi
+      - if: steps.provider.outputs.configured == 'true'
+        uses: actions/checkout@v4
+      - if: steps.provider.outputs.configured == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - if: steps.provider.outputs.configured == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Validación previa sin red
+        if: steps.provider.outputs.configured == 'true'
         working-directory: pc-price-radar
         run: |
           set -e
@@ -38,10 +58,8 @@ jobs:
           python -m json.tool price-history.json > /dev/null
           python -m json.tool deals.json > /dev/null
           python -m py_compile scripts/collect_offers.py scripts/verify_sources.py scripts/update_history.py
-      - name: Comprobar estado HTTPS de 342 dominios (NO valida ofertas)
-        working-directory: pc-price-radar
-        run: python scripts/verify_sources.py --limit 400 --workers 8
       - name: Consultar ofertas mediante API autorizada si está configurada
+        if: steps.provider.outputs.configured == 'true'
         working-directory: pc-price-radar
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
@@ -55,10 +73,16 @@ jobs:
             echo 'Consulta ausente, incompleta o sin candidatos: se conserva la última versión válida. No se actualiza el historial.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+      - name: Comprobar estado HTTPS de 342 dominios (NO valida ofertas)
+        if: steps.provider.outputs.configured == 'true'
+        working-directory: pc-price-radar
+        run: python scripts/verify_sources.py --limit 400 --workers 8
       - name: Actualizar historial y oportunidades solo a partir de datos observados
+        if: steps.provider.outputs.configured == 'true'
         working-directory: pc-price-radar
         run: python scripts/update_history.py
       - name: Validación final estricta
+        if: steps.provider.outputs.configured == 'true'
         working-directory: pc-price-radar
         run: |
           set -e
@@ -68,6 +92,7 @@ jobs:
             python -m json.tool "$f" > /dev/null
           done
       - name: Guardar resultados validados
+        if: steps.provider.outputs.configured == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

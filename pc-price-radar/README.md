@@ -20,16 +20,16 @@
 - Archivo: [index.html](./index.html)
 - Para ejecutar con Python 3.11 o superior desde esta carpeta: python -m http.server 8000
 - Abrir http://localhost:8000/ (no usar file://: el navegador necesita poder cargar JSON).
-- **Publicación (un único ajuste pendiente de tu cuenta):** abre https://github.com/jazaineam1/git-ejemplo/settings/pages y en Build and deployment > Source selecciona **GitHub Actions**. El repositorio ya incluye el workflow .github/workflows/pc-price-radar-pages.yml, que comprueba si Pages está activado, valida JSON y publica la app estática; si Pages no está activado, se omite sin generar error.
+- **Publicación (un único ajuste pendiente de tu cuenta):** abre https://github.com/jazaineam1/git-ejemplo/settings/pages y en Build and deployment > Source selecciona **GitHub Actions**. El repositorio ya incluye el workflow .github/workflows/pc-price-radar-pages.yml, que comprueba si Pages está activado, valida JSON y publica la app estática; si Pages no está activado o no es accesible, informa el bloqueo y no declara un despliegue exitoso.
 - Después de activar Pages, abre https://github.com/jazaineam1/git-ejemplo/actions/workflows/pc-price-radar-pages.yml y pulsa Run workflow una vez. El enlace esperado de publicación es https://jazaineam1.github.io/git-ejemplo/pc-price-radar/ , pendiente de validación HTTP real; no se anuncia como desplegado hasta comprobarlo.
 
 ## Activar las búsquedas de precios automáticas
 
 1. Obtener acceso autorizado a SerpApi y revisar su plan y tarifas.
 2. Guardar una clave SERPAPI_KEY en GitHub > Settings > Secrets and variables > Actions, nunca en HTML o JavaScript público.
-3. Abrir Actions > PC Price Radar - validar y actualizar > Run workflow; se admite una lista de consultas separadas por punto y coma.
-4. El workflow ejecuta primero las pruebas dos veces; luego comprueba los dominios y usa el proveedor solo si existe la clave. Máximo cuatro consultas por ejecución por defecto.
-5. El job está configurado para 05:00 y 17:00 UTC, sujeto a habilitación y límites de GitHub Actions.
+3. Abrir Actions > PC Price Radar - verificar fuentes, actualizar precios e historial > Run workflow; se admite una lista de consultas separadas por punto y coma.
+4. Sin clave, la tarea programada registra «Modo manual» y no hace consultas, chequeos de dominios, escrituras ni despliegue de datos. Un lanzamiento manual del recolector sin clave informa el requisito y falla explícitamente. Con clave, se ejecutan las pruebas antes y después de consultar. Máximo cuatro consultas por ejecución por defecto.
+5. El job está configurado para 05:07 y 17:07 UTC, sujeto a habilitación y límites de GitHub Actions.
 6. Si falla el agregador, conserva el JSON anterior; la existencia de una oferta en Google Shopping tampoco garantiza stock, envío ni precio final.
 
 ### Seguimiento en Colombia: RTX 5060 Ti de 16 GB
@@ -86,13 +86,13 @@ Feeds/APIs contractuales por vendedor, más de 200 comercios con precio comproba
 | --- | --- | --- |
 | Interfaz de búsquedas y filtros | Implementada | Los filtros externos son consultas, no el motor nativo de 342 sitios |
 | 342 dominios en directorio | Datos catalogados | No hay 342 verificaciones de compra/entrega |
-| Auditoría HTTPS de fuentes | Script + workflow listos | Aún no ha producido un informe HTTP; HEAD no prueba negocio válido |
+| Auditoría HTTPS de fuentes | Script + workflow listos | La ejecución #102 comprobó 342 dominios por HTTP; HEAD no prueba venta ni stock |
 | Precios automáticos | Conector SerpApi implementado | Sin SERPAPI_KEY no se obtienen precios |
 | Historial de precios | Implementado en scripts/update_history.py | No hay observaciones hasta que el conector entregue datos |
 | Oportunidades históricas | Vista y detector implementados | Exige tres fechas previas reales, baja >=10% y ahorro >=150000 COP |
 | Cupones | Búsqueda externa y validación declarada por comprador | No se verifica checkout de 342 tiendas automáticamente |
 | GitHub Pages | Workflow de publicación implementado | Falta activar Pages en configuración y comprobar URL |
-| Tests | Python unittest y Node UI smoke integrados al workflow | El job remoto no se ha ejecutado aquí; validación JS de sintaxis y cálculos verificada fuera de CI |
+| Tests | Python unittest y Node UI smoke integrados al workflow | La ejecución #102 aprobó la validación previa. La consulta no arrancó sin clave. |
 
 ### Cuándo se considera una oferta real
 
@@ -100,4 +100,4 @@ Toda ficha conserva URL de comercio, fecha, precio fuente y etiqueta de verifica
 
 ### Actualización del historial
 
-El job en .github/workflows/pc-price-radar.yml ejecuta pruebas dos veces antes de consultar cualquier fuente, realiza HEAD de dominios con límites, consulta la API configurada (si la hay), actualiza price-history.json y deals.json y vuelve a probar antes del commit. Corre a las 05:00 y 17:00 UTC, pero necesita GitHub Actions habilitado y conexión de red desde su runner. También admite ejecución manual. Sin proveedor configurado no crea precios ficticios.
+El job en .github/workflows/pc-price-radar.yml verifica primero la configuración del proveedor. Si existe, valida sin red, consulta la API, comprueba HTTP de dominios y actualiza price-history.json y deals.json; solo guarda tras la validación final. Corre a las 05:07 y 17:07 UTC, pero necesita GitHub Actions habilitado y conexión de red desde su runner. También admite ejecución manual. Sin proveedor configurado no crea precios ficticios.
